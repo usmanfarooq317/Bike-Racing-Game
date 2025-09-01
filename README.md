@@ -1,23 +1,26 @@
-# Block Breaker
+# 🏍️ Bike Racing Game
 
-Block Breaker is a Breakout-style arcade game built with React, TypeScript, Tailwind CSS, and HTML5 Canvas. It features neon graphics, mobile-responsive design, and five challenging levels with unique block placements. Players control a paddle to hit a ball, destroy blocks, and progress through levels, aiming for a high score and top rating.
+A fun **top-down bike racing game** built with **Next.js + React + TypeScript + Canvas API**.  
+Control your bike, avoid traffic, collect boosts, and try to beat your high score!
 
-## Features
-- **Gameplay**: Control a paddle at the bottom to hit a ball and destroy blocks at the top. Score +1 for paddle hits, +10 for each block destroyed.
-- **Levels**:
-  - **Level 1**: 4x8 grid of blocks (32 blocks).
-  - **Level 2**: Checkerboard pattern (16 blocks, alternating).
-  - **Level 3**: Triangle pyramid (15 blocks, centered).
-  - **Level 4**: Scattered random blocks (15 blocks, spread out).
-  - **Level 5**: Moving blocks (5 blocks oscillating horizontally, toughest).
-- **Progression**: Clear all blocks to advance to the next level. Ball speed increases slightly each level.
-- **Win/Game Over**: Win by clearing Level 5; game over if the ball passes the paddle.
-- **Scoring**: Cumulative score across levels, saved high score in localStorage, rating (A-F) based on score.
-- **Responsive**: Canvas scales to `min(90vw, 400px)` width, proportional height, with touch/mouse controls.
-- **UI**: Neon-styled interface with gradient background, glowing paddle/ball, and Shadcn UI buttons (Start, Pause/Resume, Reset).
+![Bike Racing Game Preview](./public/preview.png)
 
-## Installation
-1. **Clone the Repository** (or create a new folder):
-   ```bash
-   mkdir block-breaker
-   cd block-breaker
+---
+
+## ✨ Features
+
+- 🎮 Smooth **bike controls** (Arrow Keys / WASD / Mobile buttons)  
+- 🛣️ Dynamic road with dashed center line  
+- 🚗 Traffic vehicles, ⚡ speed boosts, and 🛢️ oil spills as obstacles  
+- 🏆 Scoring system with **localStorage high score saving**  
+- 📱 Mobile-friendly on-screen controls  
+- 🎨 Custom **SVG racing bike** graphics  
+
+---
+
+## 🚀 Getting Started
+
+### 1. Clone the repo
+```bash
+git clone https://github.com/your-username/bike-racing.git
+cd bike-racing
