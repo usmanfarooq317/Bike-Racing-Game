@@ -3,8 +3,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/button';
 import { Play, Pause, RotateCcw, Bike } from 'lucide-react';
 
-const CANVAS_WIDTH = 400;
-const CANVAS_HEIGHT = 640;
+// Make these initial values that will be scaled
+const INITIAL_CANVAS_WIDTH = 400;
+const INITIAL_CANVAS_HEIGHT = 640;
 
 interface Entity {
   x: number;
@@ -24,14 +25,20 @@ const PLAYER_HEIGHT = 78;
 const BikeRacingGame: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   const [gameState, setGameState] = useState<'waiting' | 'playing' | 'paused' | 'gameOver'>('waiting');
   const [score, setScore] = useState(0);
   const [highScore, setHighScore] = useState(0);
+  const [scale, setScale] = useState(1);
+  const [canvasDimensions, setCanvasDimensions] = useState({
+    width: INITIAL_CANVAS_WIDTH,
+    height: INITIAL_CANVAS_HEIGHT
+  });
 
   const playerRef = useRef({
-    x: CANVAS_WIDTH / 2 - PLAYER_WIDTH / 2,
-    y: CANVAS_HEIGHT - PLAYER_HEIGHT - 28,
+    x: INITIAL_CANVAS_WIDTH / 2 - PLAYER_WIDTH / 2,
+    y: INITIAL_CANVAS_HEIGHT - PLAYER_HEIGHT - 28,
     width: PLAYER_WIDTH,
     height: PLAYER_HEIGHT,
     angle: 0,
@@ -48,52 +55,79 @@ const BikeRacingGame: React.FC = () => {
   const particlesRef = useRef<any[]>([]);
   const gameStateRef = useRef(gameState);
 
+  // Handle responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      if (!containerRef.current) return;
+      
+      const containerWidth = containerRef.current.clientWidth;
+      const containerHeight = window.innerHeight - 200; // Reserve space for UI
+      
+      // Calculate scale to fit container while maintaining aspect ratio
+      const widthScale = containerWidth / INITIAL_CANVAS_WIDTH;
+      const heightScale = containerHeight / INITIAL_CANVAS_HEIGHT;
+      const newScale = Math.min(widthScale, heightScale, 1.5); // Cap scaling at 1.5x
+      
+      setScale(newScale);
+      setCanvasDimensions({
+        width: INITIAL_CANVAS_WIDTH * newScale,
+        height: INITIAL_CANVAS_HEIGHT * newScale
+      });
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
   // --- Player Bike Image (from Lucide `Bike`) ---
   const bikeImgRef = useRef<HTMLImageElement | null>(null);
- useEffect(() => {
-  // Custom Top-View Racing Bike SVG
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="120" viewBox="0 0 64 120">
-      <defs>
-        <linearGradient id="bikeBody" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0%" stop-color="#e11d48"/>
-          <stop offset="100%" stop-color="#7f1d1d"/>
-        </linearGradient>
-        <linearGradient id="glass" x1="0" x2="1">
-          <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.9"/>
-          <stop offset="100%" stop-color="#1e40af" stop-opacity="0.9"/>
-        </linearGradient>
-      </defs>
-      
-      <!-- Rear wheel -->
-      <circle cx="32" cy="110" r="12" fill="#111"/>
-      <circle cx="32" cy="110" r="8" fill="#444"/>
-      
-      <!-- Front wheel -->
-      <circle cx="32" cy="10" r="12" fill="#111"/>
-      <circle cx="32" cy="10" r="8" fill="#444"/>
-      
-      <!-- Bike body -->
-      <rect x="22" y="20" width="20" height="70" rx="10" fill="url(#bikeBody)" stroke="#111" stroke-width="2"/>
-      
-      <!-- Seat -->
-      <rect x="24" y="80" width="16" height="15" rx="6" fill="#111"/>
-      
-      <!-- Fuel tank / main fairing -->
-      <ellipse cx="32" cy="50" rx="14" ry="18" fill="url(#bikeBody)" stroke="#111" stroke-width="2"/>
-      
-      <!-- Windshield -->
-      <ellipse cx="32" cy="28" rx="10" ry="12" fill="url(#glass)" stroke="#111" stroke-width="1.5"/>
-      
-      <!-- Headlight -->
-      <circle cx="32" cy="16" r="6" fill="#facc15" stroke="#111" stroke-width="1.5"/>
-    </svg>
-  `;
-  const img = new Image();
-  img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-  bikeImgRef.current = img;
-}, []);
-
+  useEffect(() => {
+    // Custom Top-View Racing Bike SVG
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="64" height="120" viewBox="0 0 64 120">
+        <defs>
+          <linearGradient id="bikeBody" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0%" stop-color="#e11d48"/>
+            <stop offset="100%" stop-color="#7f1d1d"/>
+          </linearGradient>
+          <linearGradient id="glass" x1="0" x2="1">
+            <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#1e40af" stop-opacity="0.9"/>
+          </linearGradient>
+        </defs>
+        
+        <!-- Rear wheel -->
+        <circle cx="32" cy="110" r="12" fill="#111"/>
+        <circle cx="32" cy="110" r="8" fill="#444"/>
+        
+        <!-- Front wheel -->
+        <circle cx="32" cy="10" r="12" fill="#111"/>
+        <circle cx="32" cy="10" r="8" fill="#444"/>
+        
+        <!-- Bike body -->
+        <rect x="22" y="20" width="20" height="70" rx="10" fill="url(#bikeBody)" stroke="#111" stroke-width="2"/>
+        
+        <!-- Seat -->
+        <rect x="24" y="80" width="16" height="15" rx="6" fill="#111"/>
+        
+        <!-- Fuel tank / main fairing -->
+        <ellipse cx="32" cy="50" rx="14" ry="18" fill="url(#bikeBody)" stroke="#111" stroke-width="2"/>
+        
+        <!-- Windshield -->
+        <ellipse cx="32" cy="28" rx="10" ry="12" fill="url(#glass)" stroke="#111" stroke-width="1.5"/>
+        
+        <!-- Headlight -->
+        <circle cx="32" cy="16" r="6" fill="#facc15" stroke="#111" stroke-width="1.5"/>
+      </svg>
+    `;
+    const img = new Image();
+    img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    bikeImgRef.current = img;
+  }, []);
 
   // --- Helper: Entity Images ---
   const generateEntityImage = (type: Entity['type'], color = '#ff6b6b') => {
@@ -137,11 +171,16 @@ const BikeRacingGame: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    // Clear canvas with proper scaling
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Apply scaling to maintain game proportions
+    ctx.save();
+    ctx.scale(scale, scale);
 
     // road
     ctx.fillStyle = '#1b1b1f';
-    ctx.fillRect(60, 0, CANVAS_WIDTH - 120, CANVAS_HEIGHT);
+    ctx.fillRect(60, 0, INITIAL_CANVAS_WIDTH - 120, INITIAL_CANVAS_HEIGHT);
 
     // dashed line
     ctx.strokeStyle = '#fff';
@@ -149,8 +188,8 @@ const BikeRacingGame: React.FC = () => {
     ctx.setLineDash([24, 22]);
     ctx.lineDashOffset = -lineOffset;
     ctx.beginPath();
-    ctx.moveTo(CANVAS_WIDTH / 2, 0);
-    ctx.lineTo(CANVAS_WIDTH / 2, CANVAS_HEIGHT);
+    ctx.moveTo(INITIAL_CANVAS_WIDTH / 2, 0);
+    ctx.lineTo(INITIAL_CANVAS_WIDTH / 2, INITIAL_CANVAS_HEIGHT);
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -175,16 +214,18 @@ const BikeRacingGame: React.FC = () => {
     ctx.fillStyle = '#7ee3e0';
     ctx.font = '20px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(`${scoreRef.current}`, CANVAS_WIDTH / 2, 36);
+    ctx.fillText(`${scoreRef.current}`, INITIAL_CANVAS_WIDTH / 2, 36);
 
     if (gameStateRef.current === 'gameOver') {
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      ctx.fillRect(0, 0, INITIAL_CANVAS_WIDTH, INITIAL_CANVAS_HEIGHT);
       ctx.fillStyle = '#ff6b6b';
       ctx.font = '34px monospace';
-      ctx.fillText('CRASH!', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+      ctx.fillText('CRASH!', INITIAL_CANVAS_WIDTH / 2, INITIAL_CANVAS_HEIGHT / 2);
     }
-  }, []);
+    
+    ctx.restore();
+  }, [scale]);
 
   // --- Update (unchanged game logic) ---
   const update = useCallback(() => {
@@ -198,7 +239,7 @@ const BikeRacingGame: React.FC = () => {
     const targetVx = left ? -6 : right ? 6 : 0;
     p.vx += (targetVx - p.vx) * 0.18;
     p.x += p.vx;
-    p.x = Math.max(68, Math.min(CANVAS_WIDTH - 68 - p.width, p.x));
+    p.x = Math.max(68, Math.min(INITIAL_CANVAS_WIDTH - 68 - p.width, p.x));
     p.angle = (p.vx / 6) * 0.55;
 
     const base = 3;
@@ -210,12 +251,12 @@ const BikeRacingGame: React.FC = () => {
     for (const e of entitiesRef.current) {
       e.y += speedRef.current + (e.vy || 0);
     }
-    entitiesRef.current = entitiesRef.current.filter((e) => e.y < CANVAS_HEIGHT + 120);
+    entitiesRef.current = entitiesRef.current.filter((e) => e.y < INITIAL_CANVAS_HEIGHT + 120);
 
     if (spawnCooldownRef.current <= 0 && entitiesRef.current.length < 4) {
       if (Math.random() < 0.045) {
         const lanes = 3;
-        const laneW = (CANVAS_WIDTH - 136) / lanes;
+        const laneW = (INITIAL_CANVAS_WIDTH - 136) / lanes;
         const lane = Math.floor(Math.random() * lanes);
         const x = 68 + lane * laneW + laneW / 2 - 24;
         const r = Math.random();
@@ -313,8 +354,8 @@ const BikeRacingGame: React.FC = () => {
 
   const startGame = () => {
     entitiesRef.current = [];
-    playerRef.current.x = CANVAS_WIDTH / 2 - PLAYER_WIDTH / 2;
-    playerRef.current.y = CANVAS_HEIGHT - PLAYER_HEIGHT - 28;
+    playerRef.current.x = INITIAL_CANVAS_WIDTH / 2 - PLAYER_WIDTH / 2;
+    playerRef.current.y = INITIAL_CANVAS_HEIGHT - PLAYER_HEIGHT - 28;
     playerRef.current.vx = 0;
     scoreRef.current = 0;
     frameRef.current = 0;
@@ -347,9 +388,24 @@ const BikeRacingGame: React.FC = () => {
   const touchDown = (k: string) => { keysRef.current[k] = true; };
   const touchUp = (k: string) => { keysRef.current[k] = false; };
 
+  // Prevent default touch behavior to avoid scrolling while playing
+  useEffect(() => {
+    const preventDefault = (e: TouchEvent) => {
+      if (gameStateRef.current === 'playing') {
+        e.preventDefault();
+      }
+    };
+    
+    document.addEventListener('touchmove', preventDefault, { passive: false });
+    
+    return () => {
+      document.removeEventListener('touchmove', preventDefault);
+    };
+  }, []);
+
   return (
-    <div className="flex flex-col items-center p-6 bg-[#071124] rounded-lg shadow-lg space-y-6">
-      <div className="flex justify-between w-full max-w-md">
+    <div className="flex flex-col items-center p-4 bg-[#071124] rounded-lg shadow-lg space-y-4 w-full max-w-md mx-auto">
+      <div className="flex justify-between w-full">
         <div className="text-center">
           <div className="text-sm text-gray-400">Score</div>
           <div className="text-2xl font-bold text-cyan-300">{score}</div>
@@ -360,33 +416,55 @@ const BikeRacingGame: React.FC = () => {
         </div>
       </div>
 
-      <div className="relative border-4 border-gray-700 rounded-lg overflow-hidden">
-        <canvas ref={canvasRef} width={CANVAS_WIDTH} height={CANVAS_HEIGHT} className="block bg-black" />
+      <div 
+        ref={containerRef}
+        className="relative border-4 border-gray-700 rounded-lg overflow-hidden w-full"
+        style={{ maxWidth: `${INITIAL_CANVAS_WIDTH}px` }}
+      >
+        <canvas 
+          ref={canvasRef} 
+          width={canvasDimensions.width} 
+          height={canvasDimensions.height} 
+          className="block bg-black w-full" 
+          style={{
+            width: `${canvasDimensions.width}px`,
+            height: `${canvasDimensions.height}px`
+          }}
+        />
         {/* Mobile Controls */}
-        <div className="absolute bottom-4 left-4 right-4 flex justify-between pointer-events-none">
-          <div className="flex gap-3 pointer-events-auto">
+        <div className="absolute bottom-2 left-2 right-2 flex justify-between pointer-events-none">
+          <div className="flex gap-2 pointer-events-auto">
             <button
-              onPointerDown={() => touchDown('ArrowLeft')}
-              onPointerUp={() => touchUp('ArrowLeft')}
-              className="bg-white/6 px-3 py-2 rounded-md"
+              onTouchStart={() => touchDown('ArrowLeft')}
+              onTouchEnd={() => touchUp('ArrowLeft')}
+              onMouseDown={() => touchDown('ArrowLeft')}
+              onMouseUp={() => touchUp('ArrowLeft')}
+              className="bg-white/20 px-4 py-3 rounded-md text-white text-xl touch-manipulation"
+              style={{ WebkitTapHighlightColor: 'transparent' }}
             >◀</button>
             <button
-              onPointerDown={() => touchDown('ArrowRight')}
-              onPointerUp={() => touchUp('ArrowRight')}
-              className="bg-white/6 px-3 py-2 rounded-md"
+              onTouchStart={() => touchDown('ArrowRight')}
+              onTouchEnd={() => touchUp('ArrowRight')}
+              onMouseDown={() => touchDown('ArrowRight')}
+              onMouseUp={() => touchUp('ArrowRight')}
+              className="bg-white/20 px-4 py-3 rounded-md text-white text-xl touch-manipulation"
+              style={{ WebkitTapHighlightColor: 'transparent' }}
             >▶</button>
           </div>
           <div className="pointer-events-auto">
             <button
-              onPointerDown={() => touchDown('ArrowUp')}
-              onPointerUp={() => touchUp('ArrowUp')}
-              className="bg-white/6 px-4 py-2 rounded-md"
+              onTouchStart={() => touchDown('ArrowUp')}
+              onTouchEnd={() => touchUp('ArrowUp')}
+              onMouseDown={() => touchDown('ArrowUp')}
+              onMouseUp={() => touchUp('ArrowUp')}
+              className="bg-white/20 px-5 py-3 rounded-md text-white text-xl touch-manipulation"
+              style={{ WebkitTapHighlightColor: 'transparent' }}
             >▲</button>
           </div>
         </div>
       </div>
 
-      <div className="flex gap-4">
+      <div className="flex gap-3 flex-wrap justify-center">
         {gameState === 'waiting' && (
           <Button onClick={startGame} className="bg-green-600 text-white">
             <Play className="h-4 w-4" /> Start
@@ -413,9 +491,9 @@ const BikeRacingGame: React.FC = () => {
         )}
       </div>
 
-      <div className="text-sm text-gray-400 max-w-md text-center">
+      <div className="text-sm text-gray-400 text-center px-2">
         <p>Use Arrow Keys / WASD to steer. Up/W accelerates. On mobile use buttons.</p>
-        <p>Avoid traffic, collect boosts, and don’t slip on oil!</p>
+        <p>Avoid traffic, collect boosts, and don't slip on oil!</p>
       </div>
     </div>
   );
