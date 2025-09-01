@@ -61,17 +61,13 @@ const BikeRacingGame: React.FC = () => {
       if (!containerRef.current) return;
       
       const containerWidth = containerRef.current.clientWidth;
-      const containerHeight = window.innerHeight - 200; // Reserve space for UI
+      const maxWidth = Math.min(containerWidth, INITIAL_CANVAS_WIDTH);
+      const height = maxWidth * (INITIAL_CANVAS_HEIGHT / INITIAL_CANVAS_WIDTH);
       
-      // Calculate scale to fit container while maintaining aspect ratio
-      const widthScale = containerWidth / INITIAL_CANVAS_WIDTH;
-      const heightScale = containerHeight / INITIAL_CANVAS_HEIGHT;
-      const newScale = Math.min(widthScale, heightScale, 1.5); // Cap scaling at 1.5x
-      
-      setScale(newScale);
+      setScale(maxWidth / INITIAL_CANVAS_WIDTH);
       setCanvasDimensions({
-        width: INITIAL_CANVAS_WIDTH * newScale,
-        height: INITIAL_CANVAS_HEIGHT * newScale
+        width: maxWidth,
+        height: height
       });
     };
 
@@ -176,6 +172,27 @@ const BikeRacingGame: React.FC = () => {
     
     // Apply scaling to maintain game proportions
     ctx.save();
+    
+    // Scale for high-DPI displays
+    const dpr = window.devicePixelRatio || 1;
+    ctx.scale(dpr, dpr);
+    
+    // Draw beautiful gradient background
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvasDimensions.height);
+    gradient.addColorStop(0, 'hsl(220, 13%, 8%)');
+    gradient.addColorStop(1, 'hsl(220, 13%, 12%)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvasDimensions.width, canvasDimensions.height);
+    
+    // Add star-like effects
+    ctx.fillStyle = 'hsl(193, 76%, 56%)';
+    for (let i = 0; i < 50; i++) {
+      const x = (i * 37) % canvasDimensions.width;
+      const y = (i * 41) % canvasDimensions.height;
+      ctx.fillRect(x, y, 1, 1);
+    }
+    
+    // Scale the game content
     ctx.scale(scale, scale);
 
     // road
@@ -225,7 +242,7 @@ const BikeRacingGame: React.FC = () => {
     }
     
     ctx.restore();
-  }, [scale]);
+  }, [scale, canvasDimensions]);
 
   // --- Update (unchanged game logic) ---
   const update = useCallback(() => {
@@ -404,29 +421,29 @@ const BikeRacingGame: React.FC = () => {
   }, []);
 
   return (
-    <div className="flex flex-col items-center p-4 bg-[#071124] rounded-lg shadow-lg space-y-4 w-full max-w-md mx-auto">
-      <div className="flex justify-between w-full">
-        <div className="text-center">
-          <div className="text-sm text-gray-400">Score</div>
-          <div className="text-2xl font-bold text-cyan-300">{score}</div>
+    <div className="flex flex-col items-center p-4 bg-gaming-dark rounded-lg w-full max-w-md mx-auto">
+      <div className="flex justify-between w-full text-center gap-4">
+        <div>
+          <div className="text-xs sm:text-sm text-muted-foreground">Score</div>
+          <div className="text-lg sm:text-2xl font-bold text-gaming-cyan">{score}</div>
         </div>
-        <div className="text-center">
-          <div className="text-sm text-gray-400">High</div>
-          <div className="text-2xl font-bold text-purple-400">{highScore}</div>
+        <div>
+          <div className="text-xs sm:text-sm text-muted-foreground">High Score</div>
+          <div className="text-lg sm:text-2xl font-bold text-gaming-purple">{highScore}</div>
         </div>
       </div>
 
       <div 
         ref={containerRef}
-        className="relative border-4 border-gray-700 rounded-lg overflow-hidden w-full"
-        style={{ maxWidth: `${INITIAL_CANVAS_WIDTH}px` }}
+        className="relative border-2 border-border rounded-lg overflow-hidden neon-glow w-full"
+        style={{ maxWidth: '400px' }}
       >
         <canvas 
           ref={canvasRef} 
-          width={canvasDimensions.width} 
-          height={canvasDimensions.height} 
-          className="block bg-black w-full" 
-          style={{
+          width={canvasDimensions.width * (window.devicePixelRatio || 1)} 
+          height={canvasDimensions.height * (window.devicePixelRatio || 1)} 
+          className="block cursor-pointer w-full"
+          style={{ 
             width: `${canvasDimensions.width}px`,
             height: `${canvasDimensions.height}px`
           }}
@@ -464,34 +481,40 @@ const BikeRacingGame: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex gap-3 flex-wrap justify-center">
+      <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4 w-full justify-center">
         {gameState === 'waiting' && (
-          <Button onClick={startGame} className="bg-green-600 text-white">
-            <Play className="h-4 w-4" /> Start
+          <Button onClick={startGame} className="bg-primary hover:bg-primary/80 neon-glow text-xs sm:text-sm py-2 sm:py-2 px-3 sm:px-4">
+            <Play className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+            Start Game
           </Button>
         )}
         {(gameState === 'playing' || gameState === 'paused') && (
           <>
-            <Button onClick={togglePause} variant="outline">
-              {gameState === 'playing' ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            <Button onClick={togglePause} variant="outline" className="border-primary text-primary text-xs sm:text-sm py-2 sm:py-2 px-3 sm:px-4">
+              {gameState === 'playing' ? <Pause className="h-3 w-3 sm:h-4 sm:w-4 mr-2" /> : <Play className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />}
               {gameState === 'playing' ? 'Pause' : 'Resume'}
             </Button>
-            <Button onClick={resetGame} variant="outline" className="border-red-500 text-red-400">
-              <RotateCcw className="h-4 w-4" /> Reset
+            <Button onClick={resetGame} variant="outline" className="border-destructive text-destructive text-xs sm:text-sm py-2 sm:py-2 px-3 sm:px-4">
+              <RotateCcw className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+              Reset
             </Button>
           </>
         )}
         {gameState === 'gameOver' && (
           <>
-            <Button onClick={startGame} className="bg-green-600 text-white">
-              <Play className="h-4 w-4" /> Play Again
+            <Button onClick={startGame} className="bg-primary hover:bg-primary/80 neon-glow text-xs sm:text-sm py-2 sm:py-2 px-3 sm:px-4">
+              <Play className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+              Play Again
             </Button>
-            <Button onClick={resetGame} variant="outline">Reset</Button>
+            <Button onClick={resetGame} variant="outline" className="border-secondary text-secondary-foreground text-xs sm:text-sm py-2 sm:py-2 px-3 sm:px-4">
+              <RotateCcw className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+              Reset
+            </Button>
           </>
         )}
       </div>
 
-      <div className="text-sm text-gray-400 text-center px-2">
+      <div className="text-center text-xs sm:text-sm text-muted-foreground w-full">
         <p>Use Arrow Keys / WASD to steer. Up/W accelerates. On mobile use buttons.</p>
         <p>Avoid traffic, collect boosts, and don't slip on oil!</p>
       </div>
